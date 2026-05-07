@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panel de Reparaciones - Django MVC</title>
+    <!-- PWA Setup -->
+    <link rel="manifest" href="{% url 'manifest.json' %}">
+    <meta name="theme-color" content="#141111">
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #120e0e;
+            --sidebar-bg: #181313;
+            --card-bg: #1d1717;
+            --card-elevated: #261e1e;
+            --primary-red: #D32F2F;
+            --accent-red: #ff5252;
+            --text-main: #ffffff;
+            --text-muted: #8c7e7e;
+            --border-color: rgba(255, 255, 255, 0.05);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Poppins', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            height: 100vh;
+            display: flex;
+            overflow: hidden;
+        }
+
+        .sidebar {
+            width: 80px;
+            background-color: var(--sidebar-bg);
+            border-right: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 2rem 0;
+            z-index: 10;
+        }
+
+        .sidebar-logo {
+            color: var(--primary-red);
+            font-size: 1.8rem;
+            margin-bottom: 3rem;
+            background: rgba(211, 47, 47, 0.1);
+            padding: 12px;
+            border-radius: 50%;
+        }
+
+        .sidebar-nav {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+            flex: 1;
+        }
+
+        .sidebar-nav a,
+        .sidebar-bottom a {
+            color: var(--text-muted);
+            font-size: 1.2rem;
+            width: 45px;
+            height: 45px;
+            border-radius: 14px;
+            transition: all 0.3s;
+            text-decoration: none;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .sidebar-nav a:hover,
+        .sidebar-bottom a:hover {
+            color: var(--text-main);
+            background-color: var(--card-elevated);
+        }
+
+        .sidebar-nav a.active {
+            color: var(--text-main);
+            background-color: var(--primary-red);
+            box-shadow: 0 4px 15px rgba(211, 47, 47, 0.4);
+        }
+
+        .main-content {
+            flex: 1;
+            padding: 2rem 4rem;
+            overflow-y: auto;
+            position: relative;
+        }
+
+        .top-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 3rem;
+        }
+
+        .header-title h1 {
+            font-size: 2.2rem;
+            font-weight: 500;
+            letter-spacing: 0.5px;
+        }
+
+        .text-sub {
+            color: var(--text-muted);
+            font-size: 0.8rem;
+            display: block;
+            margin-top: 4px;
+        }
+
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: var(--card-bg);
+            padding: 6px 16px 6px 6px;
+            border-radius: 30px;
+            border: 1px solid var(--border-color);
+        }
+
+        .avatar {
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            background: var(--card-elevated);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: var(--accent-red);
+        }
+
+        .overview-section {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2.5rem;
+        }
+
+        .dark-card {
+            background-color: var(--card-bg);
+            border-radius: 24px;
+            padding: 1.8rem;
+            border: 1px solid var(--border-color);
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.2);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .stat-card {
+            display: flex;
+            flex-direction: row;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .stat-icon {
+            width: 60px;
+            height: 60px;
+            border-radius: 18px;
+            background: rgba(211, 47, 47, 0.1);
+            color: var(--accent-red);
+            font-size: 1.6rem;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .stat-info h3 {
+            font-size: 1.8rem;
+            margin-bottom: 2px;
+            font-weight: 600;
+            color: white;
+        }
+
+        .stat-info p {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            font-weight: 400;
+        }
+
+        .action-card {
+            background: linear-gradient(135deg, var(--card-bg) 0%, #301b1b 100%);
+            border: 1px solid #4a2121;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            text-decoration: none;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .action-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 30px rgba(211, 47, 47, 0.2);
+        }
+
+        .action-content {
+            text-align: center;
+            color: white;
+            text-decoration: none;
+        }
+
+        .action-content i {
+            font-size: 2rem;
+            margin-bottom: 12px;
+            color: var(--accent-red);
+        }
+
+        .action-content h3 {
+            font-weight: 500;
+            font-size: 1.1rem;
+        }
+
+        .table-container {
+            background-color: var(--card-bg);
+            border-radius: 28px;
+            padding: 2.5rem;
+            border: 1px solid var(--border-color);
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+            overflow-x: auto;
+        }
+
+        .table-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+        }
+
+        .table-header h2 {
+            font-size: 1.3rem;
+            font-weight: 500;
+            color: var(--text-muted);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0 10px;
+        }
+
+        th {
+            color: var(--text-muted);
+            font-weight: 500;
+            text-transform: uppercase;
+            font-size: 0.75rem;
+            letter-spacing: 1px;
+            text-align: left;
+            padding: 0 1.5rem 1rem 1.5rem;
+            border: none;
+        }
+
+        tbody tr {
+            background-color: var(--card-elevated);
+            transition: transform 0.2s, background-color 0.2s;
+        }
+
+        tbody tr:hover {
+            background-color: #2e2424;
+            transform: scale(1.01);
+        }
+
+        td {
+            padding: 1.2rem 1.5rem;
+            border: none;
+            font-size: 0.95rem;
+            color: #ececec;
+        }
+
+        tbody td:first-child {
+            border-top-left-radius: 16px;
+            border-bottom-left-radius: 16px;
+        }
+
+        tbody td:last-child {
+            border-top-right-radius: 16px;
+            border-bottom-right-radius: 16px;
+            text-align: right;
+        }
+
+        .client-name {
+            font-weight: 500;
+            color: var(--text-main);
+        }
+
+        .status-badge {
+            padding: 6px 14px;
+            border-radius: 30px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            display: inline-block;
+        }
+
+        .status-recibido {
+            background: rgba(100, 181, 246, 0.15);
+            color: #64b5f6;
+        }
+
+        .status-diagnostico {
+            background: rgba(255, 183, 77, 0.15);
+            color: #ffb74d;
+        }
+
+        .status-reparacion {
+            background: rgba(229, 57, 53, 0.15);
+            color: var(--accent-red);
+        }
+
+        .status-listo {
+            background: rgba(129, 199, 132, 0.15);
+            color: #81c784;
+        }
+
+        .btn-action {
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--text-muted);
+            border: none;
+            padding: 8px 12px;
+            border-radius: 10px;
+            text-decoration: none;
+            font-size: 0.85rem;
+            transition: background 0.3s, color 0.3s;
+            display: inline-flex;
+            justify-content: center;
+            margin-right: 5px;
+        }
+
+        .btn-edit:hover {
+            background: #1976D2;
+            color: white;
+        }
+
+        .btn-pdf {
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--text-main);
+            border: none;
+            padding: 8px 16px;
+            border-radius: 10px;
+            text-decoration: none;
+            font-size: 0.85rem;
+            transition: all 0.3s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-pdf:hover {
+            background: var(--primary-red);
+            color: white;
+        }
+    </style>
+</head>
+
+<body>
+    <aside class="sidebar">
+        <div class="sidebar-logo"><i class="fas fa-tools"></i></div>
+        <nav class="sidebar-nav">
+            <a href="#" class="active"><i class="fas fa-layer-group"></i></a>
+            <a href="#"><i class="fas fa-wallet"></i></a>
+            <a href="#"><i class="fas fa-chart-line"></i></a>
+            <a href="#"><i class="fas fa-cog"></i></a>
+        </nav>
+        <div class="sidebar-bottom">
+            <a href="/logout/"><i class="fas fa-sign-out-alt"></i></a>
+        </div>
+    </aside>
+
+    <main class="main-content">
+        <header class="top-header">
+            <div class="header-title">
+                <h1>Dashboard Django</h1>
+                <span class="text-sub">Resumen de Órdenes y Reparaciones MVC</span>
+            </div>
+            <div class="header-right">
+                <div class="user-info">
+                    <div class="avatar"><i class="fas fa-user"></i></div>
+                    <span style="font-size: 0.95rem; font-weight: 500;">{{ usuario }}</span>
+                </div>
+            </div>
+        </header>
+
+        <div class="overview-section">
+            <div class="dark-card stat-card">
+                <div class="stat-icon"><i class="fas fa-clipboard-list"></i></div>
+                <div class="stat-info">
+                    <h3>{{ total_ordenes }}</h3>
+                    <p>Órdenes Activas</p>
+                </div>
+            </div>
+
+            <div class="dark-card stat-card">
+                <div class="stat-icon" style="background: rgba(255, 183, 77, 0.1); color: #ffb74d;">
+                    <i class="fas fa-wrench"></i>
+                </div>
+                <div class="stat-info">
+                    <h3>{{ reparando }}</h3>
+                    <p>En Taller</p>
+                </div>
+            </div>
+
+            <a href="{% url 'nueva_orden' %}" class="dark-card action-card">
+                <div class="action-content">
+                    <i class="fas fa-plus"></i>
+                    <h3>Añadir Orden</h3>
+                </div>
+            </a>
+        </div>
+
+        <div class="table-container">
+            <div class="table-header">
+                <h2>Órdenes Recientes</h2>
+            </div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Orden</th>
+                        <th>Cliente</th>
+                        <th>Equipo</th>
+                        <th>Fecha</th>
+                        <th>Estado</th>
+                        <th style="text-align: right;">Acción</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for orden in ordenes %}
+                    <tr>
+                        <td style="color: var(--text-muted); font-weight: 500;">#{{ orden.id_orden }}</td>
+                        <td><span class="client-name">{{ orden.cliente }}</span></td>
+                        <td>
+                            <span style="color: var(--text-main);">{{ orden.marca }}</span>
+                            <span class="text-sub">{{ orden.modelo }}</span>
+                        </td>
+                        <td><span style="color: var(--text-muted); font-size: 0.9rem;">{{ orden.fecha_formateada }}</span></td>
+                        <td>
+                            <span class="status-badge 
+                                {% if 'RECIBIDO' in orden.estado|upper %}status-recibido
+                                {% elif 'DIAGN' in orden.estado|upper %}status-diagnostico
+                                {% elif 'REPARAC' in orden.estado|upper %}status-reparacion
+                                {% else %}status-listo{% endif %}">
+                                {{ orden.estado }}
+                            </span>
+                        </td>
+                        <td style="white-space: nowrap; text-align: right;">
+                            <a href="{% url 'editar_orden' orden.id_orden %}" class="btn-action btn-edit"><i class="fas fa-pen"></i></a>
+                            <a href="{% url 'generar_pdf_orden' orden.id_orden %}" class="btn-pdf" target="_blank"><i class="fas fa-file-pdf"></i></a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </main>
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('{% url "sw.js" %}')
+                    .then(registration => console.log('SW registered'))
+                    .catch(err => console.log('SW error', err));
+            });
+        }
+    </script>
+</body>
+
+</html>
